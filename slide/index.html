@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLIDE — brentcrude</title>
+<meta name="description" content="SLIDE, the browser-based Scheme IDE, lives at /SLIDE/ on this site.">
+<meta name="author" content="brentcrude">
+<meta name="theme-color" content="#0b0d0e">
+<!-- A redirect stub, not a real page: keep it out of search results. -->
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://brentcrude.github.io/SLIDE/">
+<meta http-equiv="refresh" content="0; url=/SLIDE/">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+
+<style>
+  .redirect {
+    position: relative;
+    z-index: 1;
+    min-height: 74vh;
+    display: grid;
+    place-items: center;
+    padding: 72px 0;
+  }
+  .redirect .panel { max-width: 560px; }
+  .redirect .path {
+    margin: 10px 0 0;
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    color: var(--accent);
+  }
+  .redirect h1 {
+    margin: 4px 0 12px;
+    font-size: clamp(2rem, 6vw, 2.7rem);
+    letter-spacing: -0.01em;
+  }
+  .redirect p { color: var(--ink-2); margin: 0 0 22px; }
+  .redirect .note {
+    margin: 22px 0 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--ink-3);
+  }
+</style>
+
+<!-- Redirect immediately; the meta refresh above is the no-JS fallback. -->
+<script>
+  location.replace("/SLIDE/" + (location.hash || ""));
+</script>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="tilde">~/</span>brentcrude<span class="caret" aria-hidden="true"></span></a>
+  </div>
+</header>
+
+<main class="redirect">
+  <div class="wrap panel">
+    <p class="eyebrow">Redirecting</p>
+    <p class="path">/SLIDE/</p>
+    <h1>SLIDE</h1>
+    <p>The Scheme IDE lives at an upper-case path. Taking you there now.</p>
+    <a class="btn primary" href="/SLIDE/">Open SLIDE<span class="arw" aria-hidden="true">&rarr;</span></a>
+    <p class="note">GitHub Pages paths are case-sensitive, so /slide/ is this stub.</p>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>&copy; 2026 brentcrude &middot; hand-written HTML, CSS &amp; JS, no tracker</span>
+  </div>
+</footer>
+
+</body>
+</html>
