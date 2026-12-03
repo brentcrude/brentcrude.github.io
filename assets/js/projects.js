@@ -8,8 +8,8 @@ window.PROJECTS = [
     blurb:
       "Hum a melody, get written music back. A browser notation editor with a full round-trip to MusicXML, MIDI and PDF, live humming transcription, plus sing-along scoring that grades how in-tune you were, note by note.",
     tags: ["JavaScript", "Web Audio API", "MusicXML / MIDI", "PDF export"],
-    href: "https://github.com/brentcrude/hum-to-score",
-    linkLabel: "Source"
+    href: null,
+    linkLabel: null
   },
   {
     name: "Warden",

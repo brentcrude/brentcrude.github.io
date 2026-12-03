@@ -3,18 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>brentcrude — apps &amp; tools</title>
-<meta name="description" content="Small, finished software that runs in your browser: a fantasy-league simulator, a private PDF signer, a Polytrack code library and more. No accounts, nothing to install.">
+<title>brentcrude — projects by category</title>
+<meta name="description" content="Small, local-first software that runs in your browser: a PDF signer, a fantasy-league simulator, a Scheme IDE, track codes, music puzzles and more. No accounts, nothing to install.">
 <meta name="author" content="brentcrude">
 <meta name="theme-color" content="#0b0d0e">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="brentcrude — apps &amp; tools">
-<meta property="og:description" content="Small, finished software that runs in your browser. No accounts, nothing to install.">
+<meta property="og:title" content="brentcrude — projects by category">
+<meta property="og:description" content="Small, local-first software that runs in your browser. No accounts, nothing to install.">
 <meta property="og:url" content="https://knerd.tech/">
 <meta name="twitter:card" content="summary">
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0d0e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='19' font-weight='700' fill='%23ffb03a' text-anchor='middle'%3Eb%3C/text%3E%3C/svg%3E">
+
+<!-- Pick the saved theme before first paint, so there is no dark/light flash. -->
+<script>
+  (function () {
+    var theme = "dark";
+    try {
+      theme = localStorage.getItem("bc-theme") === "light" ? "light" : "dark";
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,11 +40,18 @@
     <a class="brand" href="/"><span class="tilde">~/</span>brentcrude<span class="caret" aria-hidden="true"></span></a>
     <nav class="site-nav" aria-label="Main">
       <a href="/" aria-current="page">Home</a>
-      <a href="/apps/">Apps</a>
-      <a href="/nissign/">NisSign</a>
-      <a href="/PolyTrack/">PolyTrack</a>
+      <a href="#projects">Projects</a>
       <a href="/about/">About</a>
       <a class="ext" href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <button class="theme-toggle" type="button" data-theme-toggle role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode">
+        <span class="tt-track" aria-hidden="true">
+          <span class="tt-icon">
+            <span class="tt-face tt-face--dark">&#9789;</span>
+            <span class="tt-face tt-face--light">&#9728;</span>
+          </span>
+        </span>
+        <span class="tt-label" aria-hidden="true">light</span>
+      </button>
     </nav>
   </div>
 </header>
@@ -43,64 +61,242 @@
   <!-- ============ hero ============ -->
   <section class="hero hero--home">
     <div class="wrap">
-      <h1>brentcrude</h1>
-      <p class="role">Apps and tools for the browser.</p>
-      <p class="bio">
-        Small, finished software that runs on your own device. No accounts, no backend, nothing to install.
-      </p>
-      <div class="actions">
-        <a class="btn primary" href="/apps/">Browse all apps<span class="arw" aria-hidden="true">&rarr;</span></a>
-        <a class="btn" href="/about/">About</a>
+      <div class="term hero-term">
+        <div class="term-bar">
+          <span class="term-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>~/brentcrude &mdash; zsh</span>
+        </div>
+        <div class="term-body">
+          <p class="t-line"><span class="p">$</span> <span class="cmd">whoami</span></p>
+          <h1>brentcrude</h1>
+          <p class="t-out">Small, local-first software that runs in your browser. No accounts, no backend, nothing to install.</p>
+          <p class="t-line"><span class="p">$</span> <span class="cmd">ls ~/projects</span></p>
+          <p class="t-out t-dirs">
+            <a href="#cat-tools">tools/</a>
+            <a href="#cat-games">games/</a>
+            <a href="#cat-music">music/</a>
+            <a href="#cat-extensions">extensions/</a>
+          </p>
+          <p class="t-line"><span class="p">$</span> <span class="term-cursor" aria-hidden="true"></span></p>
+        </div>
+      </div>
+      <div class="actions hero-actions">
+        <a class="btn primary" href="#projects">Browse the projects<span class="arw" aria-hidden="true">&darr;</span></a>
+        <a class="btn" href="/about/">About me<span class="arw" aria-hidden="true">&rarr;</span></a>
       </div>
     </div>
   </section>
 
-  <!-- ============ featured ============ -->
-  <section id="featured" class="featured">
+  <!-- ============ showcase, by category ============ -->
+  <section id="projects" class="showcase">
     <div class="wrap">
-      <div class="section-head">
+
+      <div class="section-head showcase-head">
         <div>
-          <p class="eyebrow">Featured</p>
-          <h2>Start here</h2>
+          <p class="eyebrow">Projects</p>
+          <h2>Everything, sorted by category.</h2>
         </div>
-        <a class="link-arrow" href="/apps/">All apps <span aria-hidden="true">&rarr;</span></a>
+        <p class="showcase-total"><b>9</b> projects &middot; <b>4</b> categories</p>
       </div>
 
-      <div class="app-grid">
+      <nav class="cat-jump" aria-label="Jump to a category">
+        <a class="cat-chip" href="#cat-tools"><span class="br" aria-hidden="true">[</span>tools<span class="br" aria-hidden="true">]</span><span class="n">3</span></a>
+        <a class="cat-chip" href="#cat-games"><span class="br" aria-hidden="true">[</span>games<span class="br" aria-hidden="true">]</span><span class="n">3</span></a>
+        <a class="cat-chip" href="#cat-music"><span class="br" aria-hidden="true">[</span>music<span class="br" aria-hidden="true">]</span><span class="n">2</span></a>
+        <a class="cat-chip" href="#cat-extensions"><span class="br" aria-hidden="true">[</span>extensions<span class="br" aria-hidden="true">]</span><span class="n">1</span></a>
+      </nav>
 
-        <a class="app-card" href="/apps/FaCSim/dist/index.html">
-          <div class="app-top"><span class="app-path">/apps/FaCSim</span><span class="status status--building"><i aria-hidden="true"></i>New</span></div>
-          <h3>FaCSim</h3>
-          <p>Matchup simulator and lineup optimizer for the Nations Draft fantasy-countries league. Exact win odds, no random sampling.</p>
-          <ul class="tags"><li>Simulator</li><li>Optimizer</li><li>Works offline</li></ul>
-          <span class="app-go">Open FaCSim <span aria-hidden="true">&rarr;</span></span>
-        </a>
+      <!-- ---------- tools ---------- -->
+      <div class="cat" id="cat-tools">
+        <div class="cat-head">
+          <h3 id="cat-tools-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/tools</h3>
+          <span class="cat-note">3 entries</span>
+        </div>
+        <p class="cat-desc">Small utilities that do one job and keep your data on your own device.</p>
 
-        <a class="app-card" href="/nissign/">
-          <div class="app-top"><span class="app-path">/nissign</span><span class="status status--active"><i aria-hidden="true"></i>Live</span></div>
-          <h3>NisSign</h3>
-          <p>Sign a PDF without uploading it. Free, no account, and nothing leaves your device because there is no server behind it.</p>
-          <ul class="tags"><li>Free</li><li>Runs locally</li><li>PDF</li></ul>
-          <span class="app-go">Open NisSign <span aria-hidden="true">&rarr;</span></span>
-        </a>
-
-        <a class="app-card" href="/PolyTrack/">
-          <div class="app-top"><span class="app-path">/PolyTrack</span><span class="status status--active"><i aria-hidden="true"></i>Live</span></div>
-          <h3>Polytrack Codes</h3>
-          <p>Share and find Polytrack track codes. Every code is labeled stable or dev, so it lands in the right game build.</p>
-          <ul class="tags"><li>Community</li><li>Search &amp; filter</li><li>Stable / dev</li></ul>
-          <span class="app-go">Open Polytrack Codes <span aria-hidden="true">&rarr;</span></span>
-        </a>
-
-        <a class="app-card" href="/apps/alphabetgame/">
-          <div class="app-top"><span class="app-path">/apps/alphabetgame</span><span class="status status--active"><i aria-hidden="true"></i>Live</span></div>
-          <h3>Alphabet Game</h3>
-          <p>A 60-second letter-recognition game for toddlers. The grown-up grades each answer; the game keeps score and a high score.</p>
-          <ul class="tags"><li>Game</li><li>Kids</li><li>Single page</li></ul>
-          <span class="app-go">Play <span aria-hidden="true">&rarr;</span></span>
-        </a>
-
+        <ul class="proj-list" aria-labelledby="cat-tools-head">
+          <li>
+            <a class="proj" href="/nissign/">
+              <span class="proj-id">
+                <span class="proj-name">NisSign</span>
+                <span class="proj-path">/nissign</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">Sign a PDF without uploading it. Draw your signature, place the fields, export &mdash; free, no account, and nothing leaves the device because there is no server.</span>
+                <span class="proj-tags"><span>PDF</span><span>Local-only</span><span>Free</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="proj" href="/apps/FaCSim/dist/index.html">
+              <span class="proj-id">
+                <span class="proj-name">FaCSim</span>
+                <span class="proj-path">/apps/FaCSim</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">Matchup simulator and lineup optimizer for the Nations Draft fantasy-countries league. Enumerates every opponent lineup for exact win odds instead of sampling.</span>
+                <span class="proj-tags"><span>Simulator</span><span>Optimizer</span><span>Offline</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="proj" href="/SLIDE/">
+              <span class="proj-id">
+                <span class="proj-name">SLIDE</span>
+                <span class="proj-path">/SLIDE</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A browser IDE with two panes &mdash; definitions and interactions. Scheme (Simply Scheme, R5RS, R6RS, R7RS), JavaScript, and a subset of Python.</span>
+                <span class="proj-tags"><span>IDE</span><span>Scheme</span><span>JavaScript</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+        </ul>
       </div>
+
+      <!-- ---------- games ---------- -->
+      <div class="cat" id="cat-games">
+        <div class="cat-head">
+          <h3 id="cat-games-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/games</h3>
+          <span class="cat-note">3 entries</span>
+        </div>
+        <p class="cat-desc">Things to play, share and puzzle over.</p>
+
+        <ul class="proj-list" aria-labelledby="cat-games-head">
+          <li>
+            <a class="proj" href="/PolyTrack/">
+              <span class="proj-id">
+                <span class="proj-name">Polytrack Codes</span>
+                <span class="proj-path">/PolyTrack</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A shared library of Polytrack track codes with stable and dev channels, a release picker, road-checkpoint ratings and comments.</span>
+                <span class="proj-tags"><span>Community</span><span>Track codes</span><span>Ratings</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="proj" href="/apps/alphabetgame/">
+              <span class="proj-id">
+                <span class="proj-name">Alphabet Game</span>
+                <span class="proj-path">/apps/alphabetgame</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A 60-second letter test for toddlers. A letter appears, the grown-up marks it right or wrong, and the game keeps the score and each player's high score.</span>
+                <span class="proj-tags"><span>Kids</span><span>60-second rounds</span><span>Single page</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="proj" href="/semitone/">
+              <span class="proj-id">
+                <span class="proj-name">Semitone</span>
+                <span class="proj-path">/semitone</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">Six short daily music puzzles: intonation, excerpt, chords, trivia, rhythm tap and tempo.</span>
+                <span class="proj-tags"><span>Daily</span><span>Puzzles</span><span>Music</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--building"><i aria-hidden="true"></i>New</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ---------- music ---------- -->
+      <div class="cat" id="cat-music">
+        <div class="cat-head">
+          <h3 id="cat-music-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/music</h3>
+          <span class="cat-note">2 entries</span>
+        </div>
+        <p class="cat-desc">Notation and ear training, in the browser.</p>
+
+        <ul class="proj-list" aria-labelledby="cat-music-head">
+          <li>
+            <div class="proj proj--static">
+              <span class="proj-id">
+                <span class="proj-name">hum-to-score</span>
+                <span class="proj-path">in development</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">Hum a melody and get written music back. A notation editor with a full round-trip to MusicXML, MIDI and PDF, live humming transcription, and sing-along scoring.</span>
+                <span class="proj-tags"><span>Web Audio</span><span>MusicXML / MIDI</span><span>Transcription</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--experiment"><i aria-hidden="true"></i>In dev</span>
+              </span>
+            </div>
+          </li>
+          <li>
+            <a class="proj" href="/beta/music/">
+              <span class="proj-id">
+                <span class="proj-name">Minimalist Composer Pro</span>
+                <span class="proj-path">/beta/music</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A small notation editor: place notes, rests and accidentals on a staff, set the key and tempo, add measures and tracks, then play it back.</span>
+                <span class="proj-tags"><span>Notation</span><span>Playback</span><span>Beta</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--experiment"><i aria-hidden="true"></i>Beta</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ---------- extensions ---------- -->
+      <div class="cat" id="cat-extensions">
+        <div class="cat-head">
+          <h3 id="cat-extensions-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/extensions</h3>
+          <span class="cat-note">1 entry</span>
+        </div>
+        <p class="cat-desc">Browser plumbing that never phones home.</p>
+
+        <ul class="proj-list" aria-labelledby="cat-extensions-head">
+          <li>
+            <a class="proj" href="https://github.com/brentcrude/warden" rel="noopener" target="_blank">
+              <span class="proj-id">
+                <span class="proj-name">Warden</span>
+                <span class="proj-path">github.com/brentcrude/warden</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A family web filter that blocks categories at the network layer, with a password-protected dashboard, allow- and blocklists, and on-device screen time.</span>
+                <span class="proj-tags"><span>Chrome / Firefox</span><span>Local-first</span><span>Filtering</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--source"><i aria-hidden="true"></i>Source</span>
+                <span class="proj-go" aria-hidden="true">&#8599;</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
     </div>
   </section>
 
@@ -117,6 +313,8 @@
     </div>
   </div>
 </footer>
+
+<script src="/assets/js/theme.js"></script>
 
 </body>
 </html>

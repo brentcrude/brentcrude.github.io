@@ -8,6 +8,17 @@
 <meta name="author" content="brentcrude">
 <meta name="theme-color" content="#0b0d0e">
 
+<!-- Pick the saved theme before first paint, so there is no dark/light flash. -->
+<script>
+  (function () {
+    var theme = "dark";
+    try {
+      theme = localStorage.getItem("bc-theme") === "light" ? "light" : "dark";
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+
 <meta property="og:type" content="website">
 <meta property="og:title" content="About — brentcrude">
 <meta property="og:description" content="A developer who builds small, local-first browser tools.">
@@ -29,11 +40,18 @@
     <a class="brand" href="/"><span class="tilde">~/</span>brentcrude<span class="caret" aria-hidden="true"></span></a>
     <nav class="site-nav" aria-label="Main">
       <a href="/">Home</a>
-      <a href="/apps/">Apps</a>
-      <a href="/nissign/">NisSign</a>
-      <a href="/PolyTrack/">PolyTrack</a>
+      <a href="/#projects">Projects</a>
       <a href="/about/" aria-current="page">About</a>
       <a class="ext" href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <button class="theme-toggle" type="button" data-theme-toggle role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode">
+        <span class="tt-track" aria-hidden="true">
+          <span class="tt-icon">
+            <span class="tt-face tt-face--dark">&#9789;</span>
+            <span class="tt-face tt-face--light">&#9728;</span>
+          </span>
+        </span>
+        <span class="tt-label" aria-hidden="true">light</span>
+      </button>
     </nav>
   </div>
 </header>
@@ -51,7 +69,7 @@
         audio, extensions, offline-first data, and anything where a backend would only be a liability.
       </p>
       <div class="actions">
-        <a class="btn primary" href="/apps/">Browse apps<span class="arw" aria-hidden="true">&rarr;</span></a>
+        <a class="btn primary" href="/#projects">See the projects<span class="arw" aria-hidden="true">&rarr;</span></a>
         <a class="btn" href="https://github.com/brentcrude" rel="noopener">GitHub<span class="arw" aria-hidden="true">&#8599;</span></a>
       </div>
     </div>
@@ -178,6 +196,7 @@
 
 <script src="/assets/js/projects.js"></script>
 <script src="/assets/js/main.js"></script>
+<script src="/assets/js/theme.js"></script>
 
 </body>
 </html>

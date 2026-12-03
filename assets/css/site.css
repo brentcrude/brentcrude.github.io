@@ -21,6 +21,10 @@
   --info: #7cb6dd;
 
   --grid: rgba(255, 255, 255, 0.024);
+  --head-bg: rgba(11, 13, 14, 0.82);
+  --glow: rgba(255, 176, 58, 0.07);
+  --accent-hover: #ffc05f;
+  --shadow: 0 30px 70px -46px rgba(0, 0, 0, 0.95);
 
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -28,6 +32,33 @@
   --max: 1060px;
   --r: 3px;
   color-scheme: dark;
+}
+
+/* Paper-terminal light mode. Same structure, inverted ink and a darker amber
+   so accent text keeps its contrast on a pale background. */
+html[data-theme="light"] {
+  --bg: #f4f0e6;
+  --surface: #fffdf7;
+  --surface-2: #ece6d8;
+  --line: #ddd5c3;
+  --line-2: #bfb49c;
+  --ink: #171b1c;
+  --ink-2: #444c49;
+  --ink-3: #5d645f;
+
+  --accent: #8f5200;
+  --accent-ink: #fffdf7;
+  --accent-wash: rgba(143, 82, 0, 0.09);
+  --ok: #146b35;
+  --info: #1f5c9e;
+
+  --grid: rgba(23, 27, 28, 0.05);
+  --head-bg: rgba(244, 240, 230, 0.86);
+  --glow: rgba(143, 82, 0, 0.09);
+  --accent-hover: #6f3f00;
+  --shadow: 0 28px 60px -44px rgba(60, 45, 15, 0.45);
+
+  color-scheme: light;
 }
 
 /* ---------- reset ---------- */
@@ -73,7 +104,7 @@ body::after {
   transform: translateX(-50%);
   z-index: 0;
   pointer-events: none;
-  background: radial-gradient(closest-side, rgba(255, 176, 58, 0.07), transparent 100%);
+  background: radial-gradient(closest-side, var(--glow), transparent 100%);
 }
 
 ::selection { background: var(--accent); color: var(--accent-ink); }
@@ -137,7 +168,7 @@ h2 {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(11, 13, 14, 0.82);
+  background: var(--head-bg);
   backdrop-filter: saturate(140%) blur(10px);
   -webkit-backdrop-filter: saturate(140%) blur(10px);
   border-bottom: 1px solid var(--line);
@@ -216,6 +247,83 @@ h2 {
   font-size: 0.9em;
 }
 
+/* ---------- theme switch: a little card that flips moon ⇄ sun ---------- */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 4px;
+  padding: 4px 10px 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-3);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.theme-toggle:hover {
+  color: var(--ink);
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+
+.tt-track {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  perspective: 70px;
+}
+
+.theme-toggle .tt-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: var(--bg);
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0.15, 0.2, 1);
+}
+
+html[data-theme="light"] .theme-toggle .tt-icon { transform: rotateY(180deg); }
+
+.tt-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink-3);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tt-face--light {
+  transform: rotateY(180deg);
+  color: var(--accent);
+}
+
+/* Colours cross-fade during a flip; the toggle itself keeps its spin. */
+@media (prefers-reduced-motion: no-preference) {
+  html.is-flipping *,
+  html.is-flipping *::before,
+  html.is-flipping *::after {
+    transition-property: background-color, color, border-color, box-shadow;
+    transition-duration: 0.32s;
+    transition-timing-function: ease;
+  }
+}
+
 /* ============================================================
    hero
    ============================================================ */
@@ -290,10 +398,6 @@ h2 {
 
 .hero p.bio strong { color: var(--ink); font-weight: 500; }
 
-/* home hero is compact: it introduces, the cards do the selling */
-.hero--home { padding: 84px 0 56px; }
-.hero--home .bio { margin-bottom: 28px; }
-
 /* ---------- buttons ---------- */
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
@@ -323,7 +427,7 @@ h2 {
   font-weight: 600;
 }
 
-.btn.primary:hover { background: #ffc05f; border-color: #ffc05f; }
+.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 
 .btn .arw { font-size: 0.9em; opacity: 0.75; }
 
@@ -402,59 +506,233 @@ h2 {
 }
 
 /* ============================================================
-   featured apps (home)
+   home: terminal hero + project showcase
    ============================================================ */
-.featured { padding-top: 24px; border-top: 0; }
+.hero--home { padding: 72px 0 40px; }
 
-.app-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+.hero-term {
+  max-width: 840px;
+  box-shadow: var(--shadow);
 }
 
-.app-card {
+.hero-term .term-body {
+  padding: 24px 26px 22px;
+  font-size: clamp(0.8rem, 1.5vw, 0.88rem);
+  line-height: 1.8;
+}
+
+.hero-term .term-body p { margin: 0; }
+
+.hero-term .term-body .t-line { margin-top: 15px; }
+.hero-term .term-body .t-line:first-child { margin-top: 0; }
+
+.hero-term h1 {
+  margin: 2px 0 6px;
+  font-family: var(--mono);
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+}
+
+.hero-term .t-out { max-width: 58ch; color: var(--ink-2); }
+
+.hero-term .t-dirs {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 24px 24px 20px;
-  background: var(--surface);
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-family: var(--mono);
+}
+
+.t-dirs a { color: var(--accent); border-bottom: 1px solid transparent; }
+.t-dirs a:hover { border-bottom-color: var(--accent); }
+
+.hero-actions { margin-top: 26px; }
+
+/* ---------- showcase ---------- */
+.showcase { padding: 44px 0 92px; border-top: 0; scroll-margin-top: 58px; }
+
+.showcase-head { align-items: flex-end; }
+.showcase-head h2 { max-width: 24ch; }
+
+.showcase-total {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.showcase-total b { color: var(--accent); font-weight: 600; }
+
+.cat-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 42px;
+}
+
+.cat-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  background: var(--surface);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--ink-2);
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.app-card:hover,
-.app-card:focus-visible {
+.cat-chip .br { color: var(--ink-3); }
+.cat-chip .n { font-size: 0.66rem; color: var(--ink-3); }
+
+.cat-chip:hover {
+  color: var(--ink);
   border-color: var(--accent);
   background: var(--surface-2);
-  transform: translateY(-2px);
 }
 
-.app-top {
+.cat-chip:hover .br,
+.cat-chip:hover .n { color: var(--accent); }
+
+.cat { scroll-margin-top: 80px; }
+.cat + .cat { margin-top: 46px; }
+
+.cat-head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 
-.app-path {
+.cat-head h3 {
+  margin: 0;
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.cat-head .p { margin-right: 3px; color: var(--accent); }
+
+.cat-note {
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.cat-desc { margin: 12px 0 4px; font-size: 0.88rem; color: var(--ink-3); }
+
+.proj-list { margin: 0; padding: 0; list-style: none; }
+
+.proj {
+  position: relative;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  gap: 4px 26px;
+  align-items: start;
+  padding: 17px 14px 18px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s ease;
+}
+
+.proj::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0.18s ease;
+}
+
+a.proj:hover,
+a.proj:focus-visible { background: var(--accent-wash); }
+a.proj:hover::before,
+a.proj:focus-visible::before { transform: scaleY(1); }
+a.proj:hover .proj-name { color: var(--accent); }
+
+.proj-id {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.proj-name {
+  font-family: var(--mono);
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  overflow-wrap: break-word;
+  transition: color 0.15s ease;
+}
+
+.proj-path {
+  font-family: var(--mono);
+  font-size: 0.66rem;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
 
-.app-card h3 { margin: 4px 0 0; font-size: 1.2rem; letter-spacing: -0.01em; }
-.app-card p { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
-.app-card .tags { margin-top: 2px; }
-
-.app-go {
-  margin-top: auto;
-  padding-top: 8px;
-  font-family: var(--mono);
-  font-size: 0.8rem;
-  color: var(--accent);
+.proj-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
+
+.proj-desc { font-size: 0.93rem; line-height: 1.55; color: var(--ink-2); }
+
+.proj-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  color: var(--ink-3);
+}
+
+.proj-tags span:not(:last-child)::after {
+  content: "\00b7";
+  margin-left: 10px;
+  color: var(--line-2);
+}
+
+.proj-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 2px;
+}
+
+.proj-go {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  color: var(--ink-3);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+a.proj:hover .proj-go { color: var(--accent); transform: translateX(3px); }
+
+.proj--static .proj-name { color: var(--ink-2); }
+
+.status--source { color: var(--ink-3); }
 
 /* ============================================================
    rotating project panel
@@ -858,7 +1136,22 @@ h2 {
   .notfound { padding: 64px 0 56px; }
   .nf-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .term-body { font-size: 0.73rem; padding: 16px 16px 18px; }
-  .app-grid { grid-template-columns: 1fr; }
+  .hero--home { padding: 56px 0 34px; }
+  .hero-term .term-body { padding: 20px 18px; }
+  .showcase { padding: 34px 0 68px; }
+  .proj {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 16px;
+    padding: 15px 12px 16px;
+  }
+  .proj-id {
+    grid-column: 1;
+    grid-row: 1;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .proj-meta { grid-column: 2; grid-row: 1; }
+  .proj-body { grid-column: 1 / -1; grid-row: 2; }
   .slide { grid-template-columns: 1fr; gap: 18px; padding: 26px 22px 22px; }
   .destinations a { flex-direction: column; align-items: flex-start; gap: 3px; }
   .destinations .desc { text-align: left; }
@@ -893,6 +1186,15 @@ h2 {
   .section-head { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 
+@media (max-width: 380px) {
+  /* keep the nav on one row on narrow phones: the moon/sun icon still reads as
+     the theme switch, so the word can go */
+  .site-nav { gap: 0; font-size: 0.7rem; }
+  .site-nav a { padding: 6px 5px; }
+  .tt-label { display: none; }
+  .theme-toggle { margin-left: 0; padding-right: 5px; }
+}
+
 /* ============================================================
    motion & contrast preferences
    ============================================================ */
@@ -910,7 +1212,8 @@ h2 {
 
 @media print {
   body { background: #fff; color: #000; }
-  body::before, body::after, .site-head, .controls, .dots, .progress { display: none; }
+  body::before, body::after, .site-head, .controls, .dots, .progress,
+  .theme-toggle, .cat-jump { display: none; }
   .term-cursor { display: none; }
   .slide { display: block !important; }
 }
