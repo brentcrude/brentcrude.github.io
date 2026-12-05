@@ -1,3 +1,18 @@
+<!--
+# The shell half of this page: a browser sees only this comment, but a shell
+# reads the commands and stops at the exit, so `curl -s <page> | bash` opens the
+# page in a browser instead of trying to execute HTML.
+page="https://brentcrude.github.io/"
+printf 'brentcrude.github.io: this is a web page, not an installer.\n'
+printf 'Opening %s in your browser...\n' "$page"
+opener=""
+for cmd in open xdg-open wslview; do
+  if command -v "$cmd" >/dev/null 2>&1; then opener="$cmd"; break; fi
+done
+[ -n "$opener" ] && "$opener" "$page" >/dev/null 2>&1
+printf 'No browser on this machine? Paste the URL above.\n'
+exit 0
+# -->
 <!DOCTYPE html>
 <html lang="en">
 <head>

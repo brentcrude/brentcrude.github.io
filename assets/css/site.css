@@ -1074,6 +1074,61 @@ a.proj:hover .proj-go { color: var(--accent); transform: translateX(3px); }
   animation: blink 1.15s steps(1, end) infinite;
 }
 
+/* ---------- interactive prompt (home hero) ----------
+   Hidden until terminal.js takes over, so a no-JS page keeps the static prompt. */
+.t-form { display: none; }
+
+html.has-term-input .t-form {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+html.has-term-input .t-fallback { display: none; }
+
+.t-hint { display: none; }
+html.has-term-input .t-hint { display: block; }
+
+html.has-term-input .term-live:empty { display: none; }
+
+.t-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  caret-color: var(--accent);
+  appearance: none;
+  border-radius: 0;
+}
+
+.t-input:focus { outline: none; }
+.t-input::placeholder { color: var(--ink-3); opacity: 1; }
+
+.term:focus-within { border-color: var(--accent); }
+.term:focus-within .term-bar { color: var(--ink-2); }
+
+html.has-term-input .term-body { cursor: text; }
+html.has-term-input .term-body a { cursor: pointer; }
+
+.t-hint {
+  margin: 12px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.7;
+  color: var(--ink-3);
+}
+
+.t-hint b { font-weight: 500; color: var(--ink-2); }
+
+.term-live .t-out { color: var(--ink-2); }
+
+.t-link { color: var(--accent); border-bottom: 1px solid transparent; }
+.t-link:hover { border-bottom-color: var(--accent); }
+
 .nf-actions { margin-top: 22px; }
 
 /* ---------- where to go instead ---------- */
@@ -1136,6 +1191,8 @@ a.proj:hover .proj-go { color: var(--accent); transform: translateX(3px); }
   .notfound { padding: 64px 0 56px; }
   .nf-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .term-body { font-size: 0.73rem; padding: 16px 16px 18px; }
+  /* 16px keeps iOS Safari from zooming the page when the prompt is tapped */
+  .t-input { font-size: 16px; }
   .hero--home { padding: 56px 0 34px; }
   .hero-term .term-body { padding: 20px 18px; }
   .showcase { padding: 34px 0 68px; }
@@ -1213,7 +1270,7 @@ a.proj:hover .proj-go { color: var(--accent); transform: translateX(3px); }
 @media print {
   body { background: #fff; color: #000; }
   body::before, body::after, .site-head, .controls, .dots, .progress,
-  .theme-toggle, .cat-jump { display: none; }
+  .theme-toggle, .cat-jump, .t-form, .t-hint { display: none; }
   .term-cursor { display: none; }
   .slide { display: block !important; }
 }

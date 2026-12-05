@@ -1,3 +1,18 @@
+<!--
+# The shell half of this page: a browser sees only this comment, but a shell
+# reads the commands and stops at the exit, so `curl -s <page> | bash` opens the
+# page in a browser instead of trying to execute HTML.
+page="https://brentcrude.github.io/"
+printf 'brentcrude.github.io: this is a web page, not an installer.\n'
+printf 'Opening %s in your browser...\n' "$page"
+opener=""
+for cmd in open xdg-open wslview; do
+  if command -v "$cmd" >/dev/null 2>&1; then opener="$cmd"; break; fi
+done
+[ -n "$opener" ] && "$opener" "$page" >/dev/null 2>&1
+printf 'No browser on this machine? Paste the URL above.\n'
+exit 0
+# -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -61,7 +76,7 @@
   <!-- ============ hero ============ -->
   <section class="hero hero--home">
     <div class="wrap">
-      <div class="term hero-term">
+      <div class="term hero-term" data-term>
         <div class="term-bar">
           <span class="term-lights" aria-hidden="true"><i></i><i></i><i></i></span>
           <span>~/brentcrude &mdash; zsh</span>
@@ -73,11 +88,23 @@
           <p class="t-line"><span class="p">$</span> <span class="cmd">ls ~/projects</span></p>
           <p class="t-out t-dirs">
             <a href="#cat-tools">tools/</a>
+            <a href="#cat-sims">sims/</a>
             <a href="#cat-games">games/</a>
             <a href="#cat-music">music/</a>
             <a href="#cat-extensions">extensions/</a>
           </p>
-          <p class="t-line"><span class="p">$</span> <span class="term-cursor" aria-hidden="true"></span></p>
+          <!-- live output from the prompt (see /assets/js/terminal.js) -->
+          <div class="term-live" data-term-log role="log" aria-live="polite" aria-label="Terminal output"></div>
+
+          <!-- without JS this is the old static prompt; with JS it becomes a real one -->
+          <p class="t-line t-fallback"><span class="p" aria-hidden="true">$</span> <span class="term-cursor" aria-hidden="true"></span></p>
+
+          <form class="t-form" data-term-form novalidate>
+            <span class="p t-prompt" aria-hidden="true">$</span>
+            <input class="t-input" data-term-input type="text" name="command" aria-label="Terminal command"
+                   placeholder="type a command" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+          </form>
+          <p class="t-hint">try <b>help</b> &middot; <b>ls</b> &middot; <b>cat nissign</b> &middot; <b>theme light</b></p>
         </div>
       </div>
       <div class="actions hero-actions">
@@ -96,11 +123,12 @@
           <p class="eyebrow">Projects</p>
           <h2>Everything, sorted by category.</h2>
         </div>
-        <p class="showcase-total"><b>9</b> projects &middot; <b>4</b> categories</p>
+        <p class="showcase-total"><b>11</b> projects &middot; <b>5</b> categories</p>
       </div>
 
       <nav class="cat-jump" aria-label="Jump to a category">
-        <a class="cat-chip" href="#cat-tools"><span class="br" aria-hidden="true">[</span>tools<span class="br" aria-hidden="true">]</span><span class="n">3</span></a>
+        <a class="cat-chip" href="#cat-tools"><span class="br" aria-hidden="true">[</span>tools<span class="br" aria-hidden="true">]</span><span class="n">2</span></a>
+        <a class="cat-chip" href="#cat-sims"><span class="br" aria-hidden="true">[</span>sims<span class="br" aria-hidden="true">]</span><span class="n">3</span></a>
         <a class="cat-chip" href="#cat-games"><span class="br" aria-hidden="true">[</span>games<span class="br" aria-hidden="true">]</span><span class="n">3</span></a>
         <a class="cat-chip" href="#cat-music"><span class="br" aria-hidden="true">[</span>music<span class="br" aria-hidden="true">]</span><span class="n">2</span></a>
         <a class="cat-chip" href="#cat-extensions"><span class="br" aria-hidden="true">[</span>extensions<span class="br" aria-hidden="true">]</span><span class="n">1</span></a>
@@ -110,7 +138,7 @@
       <div class="cat" id="cat-tools">
         <div class="cat-head">
           <h3 id="cat-tools-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/tools</h3>
-          <span class="cat-note">3 entries</span>
+          <span class="cat-note">2 entries</span>
         </div>
         <p class="cat-desc">Small utilities that do one job and keep your data on your own device.</p>
 
@@ -132,6 +160,34 @@
             </a>
           </li>
           <li>
+            <a class="proj" href="/SLIDE/">
+              <span class="proj-id">
+                <span class="proj-name">SLIDE</span>
+                <span class="proj-path">/SLIDE</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A browser IDE with two panes &mdash; definitions and interactions. Scheme (Simply Scheme, R5RS, R6RS, R7RS), JavaScript, and a subset of Python.</span>
+                <span class="proj-tags"><span>IDE</span><span>Scheme</span><span>JavaScript</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- ---------- sims ---------- -->
+      <div class="cat" id="cat-sims">
+        <div class="cat-head">
+          <h3 id="cat-sims-head"><span class="p" aria-hidden="true">$</span> ls ~/projects/sims</h3>
+          <span class="cat-note">3 entries</span>
+        </div>
+        <p class="cat-desc">Simulators you can fly, launch and optimise, all in the browser.</p>
+
+        <ul class="proj-list" aria-labelledby="cat-sims-head">
+          <li>
             <a class="proj" href="/apps/FaCSim/dist/index.html">
               <span class="proj-id">
                 <span class="proj-name">FaCSim</span>
@@ -148,17 +204,33 @@
             </a>
           </li>
           <li>
-            <a class="proj" href="/SLIDE/">
+            <a class="proj" href="/sims/fly/fb/">
               <span class="proj-id">
-                <span class="proj-name">SLIDE</span>
-                <span class="proj-path">/SLIDE</span>
+                <span class="proj-name">Skyward</span>
+                <span class="proj-path">/sims/fly/fb</span>
               </span>
               <span class="proj-body">
-                <span class="proj-desc">A browser IDE with two panes &mdash; definitions and interactions. Scheme (Simply Scheme, R5RS, R6RS, R7RS), JavaScript, and a subset of Python.</span>
-                <span class="proj-tags"><span>IDE</span><span>Scheme</span><span>JavaScript</span></span>
+                <span class="proj-desc">A 3D flight sim in the browser: a Cessna 172S on runway 09 at KFBR, with chase and cockpit cameras, a Bay Area nav map, and keyboard or touch controls. Nothing to install.</span>
+                <span class="proj-tags"><span>3D</span><span>Cessna 172S</span><span>Touch + keyboard</span></span>
               </span>
               <span class="proj-meta">
                 <span class="status status--active"><i aria-hidden="true"></i>Live</span>
+                <span class="proj-go" aria-hidden="true">&rarr;</span>
+              </span>
+            </a>
+          </li>
+          <li>
+            <a class="proj" href="/spacesim/">
+              <span class="proj-id">
+                <span class="proj-name">SFS-Web</span>
+                <span class="proj-path">/spacesim</span>
+              </span>
+              <span class="proj-body">
+                <span class="proj-desc">A 2D spaceflight sim in a single HTML file: launch a Saturn V-class stack, fly the Earth&ndash;Moon&ndash;Earth run, then re-enter and splash down &mdash; on Normal or Hard realism, with a mission assist for the first flight.</span>
+                <span class="proj-tags"><span>Canvas</span><span>Earth&ndash;Moon&ndash;Earth</span><span>Single file</span></span>
+              </span>
+              <span class="proj-meta">
+                <span class="status status--experiment"><i aria-hidden="true"></i>Beta</span>
                 <span class="proj-go" aria-hidden="true">&rarr;</span>
               </span>
             </a>
@@ -315,6 +387,7 @@
 </footer>
 
 <script src="/assets/js/theme.js"></script>
+<script src="/assets/js/terminal.js"></script>
 
 </body>
 </html>
