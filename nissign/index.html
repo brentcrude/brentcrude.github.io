@@ -147,6 +147,22 @@ exit 0
   .cert-list{ font-family:'Courier New',monospace; font-size:0.76rem; line-height:1.7; background:#fff; border:1px solid var(--line); border-radius:3px; padding:12px 14px; margin:14px 0; max-height:220px; overflow-y:auto; }
   .hash-row{ display:flex; gap:8px; align-items:flex-start; font-family:'Courier New',monospace; font-size:0.68rem; word-break:break-all; margin:6px 0; }
   .hash-row b{ flex-shrink:0; width:70px; }
+
+  /* ---------- phones and small tablets: one column, header wraps ---------- */
+  @media (max-width: 760px){
+    html, body{ height:auto; }
+    body{ min-height:100vh; }
+    header{ flex-direction:column; align-items:stretch; gap:10px; padding:16px 18px; }
+    .brand{ flex-wrap:wrap; }
+    .brand .tag{ flex:1 1 100%; letter-spacing:0.1em; }
+    header .actions{ flex-wrap:wrap; gap:8px; }
+    header .actions button{ flex:1 1 auto; padding:10px 10px; font-size:0.72rem; }
+    .layout{ flex-direction:column; }
+    aside{ width:auto; border-right:none; border-bottom:2px solid var(--ink); overflow-y:visible; padding:18px; }
+    main{ padding:26px 16px 64px; }
+    .empty-state{ max-width:100%; }
+    .toolbar-row{ flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  }
 </style>
 </head>
 <body>
