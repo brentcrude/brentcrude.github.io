@@ -18,6 +18,7 @@ exit 0
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
 <title>NisSign — sign a PDF</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -28,6 +29,7 @@ exit 0
     --accent:#B65C38; --accent-soft:#EFD9CC; --stamp:#2C5A4A; --paper-dark:#EDE9DF;
     --ruler-bg:#EFEBE0; --lock:#8A8375;
     font-size:16px;
+    color-scheme: light dark;  /* browser chrome and native controls follow the system */
   }
   *{box-sizing:border-box;}
   html,body{height:100%;}
@@ -86,7 +88,7 @@ exit 0
   .align-row{ display:grid; grid-template-columns:repeat(6,1fr); gap:4px; margin-top:8px; }
   .xy-grid{ display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:8px; }
   .xy-grid label{ display:block; font-family:'Courier New',monospace; font-size:0.6rem; text-transform:uppercase; color:var(--ink-soft); margin-bottom:2px;}
-  .xy-grid input{ width:100%; font-family:'Courier New',monospace; font-size:0.72rem; padding:4px 5px; border:1px solid var(--line); border-radius:2px; }
+  .xy-grid input{ width:100%; font-family:'Courier New',monospace; font-size:0.72rem; padding:4px 5px; border:1px solid var(--line); border-radius:2px; background:#fff; color:var(--ink); }
 
   main{ flex:1; overflow:auto; display:flex; flex-direction:column; align-items:center; padding:34px 20px 80px 20px; position:relative; }
   .empty-state{ margin:auto; text-align:center; color:var(--ink-soft); max-width:360px; }
@@ -162,6 +164,9 @@ exit 0
     main{ padding:26px 16px 64px; }
     .empty-state{ max-width:100%; }
     .toolbar-row{ flex-wrap:wrap; justify-content:space-between; gap:12px; }
+    /* the page is drawn smaller here, so field labels must stay inside their box */
+    .box{ font-size:0.55rem; line-height:1.15; }
+    .box > span{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; max-width:100%; max-height:100%; }
   }
 </style>
 </head>
@@ -321,7 +326,8 @@ let loadedHash = '';
 let rootHash = '';
 let parentHash = '';
 let pdfDocProxy = null;
-let renderScale = 1.5;
+const DESKTOP_RENDER_SCALE = 1.5;
+let renderScale = DESKTOP_RENDER_SCALE;
 let currentPage = 1;
 let numPages = 1;
 let fields = [];
@@ -481,7 +487,21 @@ async function loadPdf(file) {
   refreshFieldList();
 }
 
+// On phones the page renders at its own 1.5 scale, which is wider than the
+// screen. Shrink the whole page (canvas, rulers, field boxes) to fit main.
+function fitRenderScale(pageNum){
+  if (!window.matchMedia('(max-width: 760px)').matches) return DESKTOP_RENDER_SCALE;
+  const mainEl = document.querySelector('main');
+  const cs = getComputedStyle(mainEl);
+  const inner = mainEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const avail = inner - 24 - 2; // 24px ruler column plus the frame borders
+  const pageW = (pageSizesPt[pageNum] || { w: 612 }).w;
+  if (!(avail > 0) || !(pageW > 0)) return DESKTOP_RENDER_SCALE;
+  return Math.max(0.2, Math.min(DESKTOP_RENDER_SCALE, avail / pageW));
+}
+
 async function renderPage(pageNum) {
+  renderScale = fitRenderScale(pageNum);
   const page = await pdfDocProxy.getPage(pageNum);
   const viewport = page.getViewport({ scale: renderScale });
   currentViewport = viewport;
@@ -499,6 +519,14 @@ function changePage(delta) {
   currentPage = next;
   renderPage(currentPage);
 }
+
+// re-fit the page when the phone turns or the window changes size
+let resizeRaf = 0;
+window.addEventListener('resize', () => {
+  if (!pdfDocProxy) return;
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(() => renderPage(currentPage));
+});
 
 // ---------- rulers ----------
 function drawRulers() {
@@ -559,7 +587,9 @@ function renderFieldBox(field) {
   } else if (field.dataUrl) {
     el.innerHTML = `<img src="${field.dataUrl}" draggable="false"/>`;
   } else {
-    el.textContent = `${field.label} — click to fill`;
+    const hint = document.createElement('span');
+    hint.textContent = `${field.label} — click to fill`;
+    el.appendChild(hint);
   }
 
   const del = document.createElement('button');
