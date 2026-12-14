@@ -1,0 +1,475 @@
+/* /blog/write/ — the locked editor.
+   Unlock with the password, write a post, save it to this browser,
+   then download posts.json or publish it to GitHub. */
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var gate = $("gate");
+  var editor = $("editor");
+  var lockForm = $("lockForm");
+  var lockInput = $("lockInput");
+  var lockMsg = $("lockMsg");
+  var lockBtn = $("lockBtn");
+
+  var rows = $("postRows");
+  var tally = $("postTally");
+  var form = $("postForm");
+  var fTitle = $("fTitle");
+  var fSlug = $("fSlug");
+  var fDate = $("fDate");
+  var fTags = $("fTags");
+  var fSummary = $("fSummary");
+  var fBody = $("fBody");
+  var fDraft = $("fDraft");
+  var preview = $("preview");
+  var msg = $("editorMsg");
+  var toolbar = $("toolbar");
+  var saveBtn = $("saveBtn");
+  var viewBtn = $("viewBtn");
+  var deleteBtn = $("deleteBtn");
+  var exportBtn = $("exportBtn");
+  var resetBtn = $("resetBtn");
+  var lockNow = $("lockNow");
+  var newBtn = $("newBtn");
+
+  var ghToken = $("ghToken");
+  var ghBtn = $("ghBtn");
+  var ghMsg = $("ghMsg");
+
+  var REPO = "brentcrude/brentcrude.github.io";
+  var BRANCH = "main";
+  var GH_KEY = "bc-blog-gh-token";
+
+  var posts = [];
+  var current = null;      /* slug of the post in the form, null for a new one */
+  var slugTouched = false;
+  var previewOn = true;
+  var saveTimer = null;
+
+  if (!editor) return;
+
+  /* ---------------- small helpers ---------------- */
+
+  function setMsg(target, text, kind) {
+    target.textContent = text || "";
+    target.className = target.className.replace(/\s*is-(error|ok|mock)/g, "") + (kind ? " " + kind : "");
+  }
+
+  function splitTags(value) {
+    return String(value || "")
+      .split(",")
+      .map(function (tag) { return tag.trim(); })
+      .filter(Boolean);
+  }
+
+  /* ---------------- gate ---------------- */
+
+  function showGate() {
+    gate.hidden = false;
+    editor.hidden = true;
+    lockInput.value = "";
+    setTimeout(function () { lockInput.focus(); }, 30);
+  }
+
+  function showEditor() {
+    gate.hidden = true;
+    editor.hidden = false;
+    load();
+  }
+
+  lockForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var value = lockInput.value;
+    if (!value) {
+      setMsg(lockMsg, "Type the password first.", "is-error");
+      lockInput.focus();
+      return;
+    }
+
+    lockBtn.disabled = true;
+    setMsg(lockMsg, "Checking…");
+
+    window.BlogAuth.check(value).then(function (result) {
+      lockBtn.disabled = false;
+      if (result.ok) {
+        window.BlogAuth.unlock();
+        setMsg(lockMsg, "");
+        lockInput.value = "";
+        showEditor();
+        return;
+      }
+      setMsg(lockMsg, result.message, result.mock ? "is-mock" : "is-error");
+      lockInput.value = "";
+      lockInput.focus();
+    });
+  });
+
+  lockNow.addEventListener("click", function () {
+    window.BlogAuth.lock();
+    current = null;
+    posts = [];
+    form.reset();
+    rows.textContent = "";
+    showGate();
+  });
+
+  /* ---------------- loading ---------------- */
+
+  function load() {
+    window.BlogStore.working().then(function (list) {
+      posts = list;
+      renderRows();
+      if (posts.length) {
+        selectPost(posts[0].slug);
+      } else {
+        newPost();
+      }
+    });
+  }
+
+  function renderRows() {
+    rows.textContent = "";
+    tally.textContent = String(posts.length);
+
+    if (!posts.length) {
+      var none = document.createElement("li");
+      none.className = "post-pick";
+      none.textContent = "No posts yet.";
+      rows.appendChild(none);
+      return;
+    }
+
+    posts.forEach(function (post) {
+      var li = document.createElement("li");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "post-pick";
+      button.setAttribute("aria-current", post.slug === current ? "true" : "false");
+      button.textContent = post.title || "Untitled";
+
+      var meta = document.createElement("small");
+      meta.textContent = window.BlogUtil.prettyDate(post.date) + (post.draft ? " · draft" : "");
+      button.appendChild(meta);
+
+      button.addEventListener("click", function () { selectPost(post.slug); });
+      li.appendChild(button);
+      rows.appendChild(li);
+    });
+  }
+
+  function selectPost(slug) {
+    var post = null;
+    posts.forEach(function (item) {
+      if (item.slug === slug) post = item;
+    });
+    if (!post) return;
+
+    current = post.slug;
+    slugTouched = true;
+
+    fTitle.value = post.title;
+    fSlug.value = post.slug;
+    fDate.value = post.date;
+    fTags.value = post.tags.join(", ");
+    fSummary.value = post.summary || "";
+    fBody.value = post.body || "";
+    fDraft.checked = post.draft === true;
+
+    viewBtn.disabled = false;
+    deleteBtn.disabled = false;
+    setMsg(msg, "");
+    renderPreview();
+    renderRows();
+  }
+
+  function newPost() {
+    current = null;
+    slugTouched = false;
+    form.reset();
+    fDate.value = window.BlogUtil.today();
+    fDraft.checked = false;
+    viewBtn.disabled = true;
+    deleteBtn.disabled = true;
+    setMsg(msg, "New post. Nothing is saved until you press Save.");
+    renderPreview();
+    renderRows();
+    fTitle.focus();
+  }
+
+  /* ---------------- form ---------------- */
+
+  fTitle.addEventListener("input", function () {
+    if (!slugTouched) fSlug.value = window.BlogUtil.slugify(fTitle.value);
+  });
+
+  fSlug.addEventListener("input", function () {
+    slugTouched = true;
+  });
+
+  fBody.addEventListener("input", function () {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(renderPreview, 140);
+  });
+
+  function renderPreview() {
+    if (!previewOn) return;
+    var body = fBody.value.trim();
+    if (!body) {
+      preview.innerHTML = '<p class="preview-empty">Preview appears here.</p>';
+      return;
+    }
+    preview.innerHTML = window.BlogMD.render(fBody.value);
+  }
+
+  newBtn.addEventListener("click", newPost);
+
+  form.addEventListener("submit", saveCurrent);
+
+  function saveCurrent(event) {
+    if (event) event.preventDefault();
+
+    var title = fTitle.value.trim();
+    if (!title) {
+      setMsg(msg, "A post needs a title.", "is-error");
+      fTitle.focus();
+      return;
+    }
+
+    var slug = window.BlogUtil.slugify(fSlug.value || title);
+    if (!slug) {
+      setMsg(msg, "The slug needs at least one letter or number.", "is-error");
+      fSlug.focus();
+      return;
+    }
+
+    var clash = posts.some(function (post) {
+      return post.slug === slug && post.slug !== current;
+    });
+    if (clash) slug = slug + "-2";
+
+    var post = {
+      slug: slug,
+      title: title,
+      date: fDate.value || window.BlogUtil.today(),
+      tags: splitTags(fTags.value),
+      summary: fSummary.value.trim(),
+      body: fBody.value,
+      draft: fDraft.checked
+    };
+
+    var index = -1;
+    posts.forEach(function (item, i) {
+      if (item.slug === current) index = i;
+    });
+    if (index >= 0) posts[index] = post;
+    else posts.push(post);
+
+    current = slug;
+    slugTouched = true;
+    fSlug.value = slug;
+
+    if (!window.BlogStore.save(posts)) {
+      setMsg(msg, "This browser refused to store the post. Download the file instead.", "is-error");
+      return;
+    }
+
+    posts = window.BlogStore.sortPosts(posts);
+    renderRows();
+    renderPreview();
+    viewBtn.disabled = false;
+    deleteBtn.disabled = false;
+    setMsg(msg, "Saved in this browser. Download posts.json, or publish, to go live.", "is-ok");
+  }
+
+  deleteBtn.addEventListener("click", function () {
+    if (!current) return;
+    if (!window.confirm("Delete \"" + fTitle.value.trim() + "\" from the working copy?")) return;
+
+    posts = posts.filter(function (post) { return post.slug !== current; });
+    window.BlogStore.save(posts);
+    renderRows();
+
+    if (posts.length) {
+      selectPost(posts[0].slug);
+      setMsg(msg, "Post deleted from this browser.", "is-ok");
+    } else {
+      newPost();
+      setMsg(msg, "Post deleted. The working copy is empty.", "is-ok");
+    }
+  });
+
+  viewBtn.addEventListener("click", function () {
+    if (!current) return;
+    window.open("/blog/#/" + encodeURIComponent(current), "_blank", "noopener");
+  });
+
+  exportBtn.addEventListener("click", function () {
+    window.BlogStore.download(posts);
+    setMsg(msg, "posts.json downloaded. Commit it to /blog/ to publish.", "is-ok");
+  });
+
+  resetBtn.addEventListener("click", function () {
+    if (!window.confirm("Drop the copy in this browser and reload the published posts.json?")) return;
+    window.BlogStore.clearLocal();
+    window.BlogStore.working().then(function (list) {
+      posts = list;
+      current = null;
+      renderRows();
+      if (posts.length) selectPost(posts[0].slug);
+      else newPost();
+      setMsg(msg, "Reloaded the published file.", "is-ok");
+    });
+  });
+
+  /* ---------------- toolbar ---------------- */
+
+  function replaceSelection(before, after, placeholder) {
+    var start = fBody.selectionStart;
+    var end = fBody.selectionEnd;
+    var value = fBody.value;
+    var chosen = value.slice(start, end) || placeholder || "";
+
+    fBody.value = value.slice(0, start) + before + chosen + after + value.slice(end);
+    fBody.focus();
+    fBody.selectionStart = start + before.length;
+    fBody.selectionEnd = start + before.length + chosen.length;
+    renderPreview();
+  }
+
+  function toggleLineStart(marker) {
+    var value = fBody.value;
+    var start = fBody.selectionStart;
+    var end = fBody.selectionEnd;
+    var lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    var lineEnd = value.indexOf("\n", end);
+    if (lineEnd === -1) lineEnd = value.length;
+
+    var block = value.slice(lineStart, lineEnd) || "";
+    var lines = block.split("\n");
+    var allMarked = lines.every(function (line) { return line.indexOf(marker) === 0; });
+
+    var updated = lines
+      .map(function (line) {
+        if (allMarked) return line.slice(marker.length);
+        return marker + line;
+      })
+      .join("\n");
+
+    fBody.value = value.slice(0, lineStart) + updated + value.slice(lineEnd);
+    fBody.focus();
+    fBody.selectionStart = lineStart;
+    fBody.selectionEnd = lineStart + updated.length;
+    renderPreview();
+  }
+
+  toolbar.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-tool]");
+    if (!button) return;
+
+    var tool = button.getAttribute("data-tool");
+    if (tool === "heading") toggleLineStart("## ");
+    else if (tool === "list") toggleLineStart("- ");
+    else if (tool === "quote") toggleLineStart("> ");
+    else if (tool === "bold") replaceSelection("**", "**", "bold text");
+    else if (tool === "italic") replaceSelection("*", "*", "italic text");
+    else if (tool === "code") replaceSelection("`", "`", "code");
+    else if (tool === "link") replaceSelection("[", "](https://)", "link text");
+    else if (tool === "preview") {
+      previewOn = !previewOn;
+      preview.hidden = !previewOn;
+      button.classList.toggle("is-on", previewOn);
+      if (previewOn) renderPreview();
+    }
+  });
+
+  /* Ctrl/Cmd + S saves the post. */
+  document.addEventListener("keydown", function (event) {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      saveCurrent();
+    }
+  });
+
+  /* ---------------- GitHub publish ---------------- */
+
+  function base64(text) {
+    var bytes = new TextEncoder().encode(text);
+    var binary = "";
+    for (var i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+    return btoa(binary);
+  }
+
+  function publish() {
+    var token = ghToken.value.trim();
+    if (!token) {
+      setMsg(ghMsg, "Paste a GitHub token first, or download the file and commit it.", "is-error");
+      ghToken.focus();
+      return;
+    }
+
+    ghBtn.disabled = true;
+    setMsg(ghMsg, "Publishing…");
+
+    var url = "https://api.github.com/repos/" + REPO + "/contents/blog/posts.json";
+    var headers = {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "Content-Type": "application/json"
+    };
+
+    fetch(url, { headers: headers })
+      .then(function (response) {
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error("GitHub said " + response.status);
+        return response.json();
+      })
+      .then(function (info) {
+        return fetch(url, {
+          method: "PUT",
+          headers: headers,
+          body: JSON.stringify({
+            message: "blog: publish posts",
+            content: base64(window.BlogStore.asFile(posts)),
+            branch: BRANCH,
+            sha: info && info.sha ? info.sha : undefined
+          })
+        });
+      })
+      .then(function (response) {
+        if (!response.ok) {
+          return response.text().then(function (text) {
+            throw new Error("Commit failed (" + response.status + "): " + text.slice(0, 160));
+          });
+        }
+        return response.json();
+      })
+      .then(function () {
+        try { localStorage.setItem(GH_KEY, token); } catch (e) { /* not fatal */ }
+        setMsg(ghMsg, "Published. GitHub Pages takes about a minute to serve it.", "is-ok");
+      })
+      .catch(function (error) {
+        setMsg(ghMsg, error.message, "is-error");
+      })
+      .then(function () {
+        ghBtn.disabled = false;
+      });
+  }
+
+  var ghForm = $("ghForm");
+  ghForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    publish();
+  });
+
+  try {
+    var savedToken = localStorage.getItem(GH_KEY);
+    if (savedToken) ghToken.value = savedToken;
+  } catch (e) { /* storage blocked; the field stays empty */ }
+
+  /* ---------------- start ---------------- */
+
+  if (window.BlogAuth.isUnlocked()) showEditor();
+  else showGate();
+})();

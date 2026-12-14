@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog editor — brentcrude</title>
+<meta name="description" content="Locked editor for the brentcrude blog.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="author" content="brentcrude">
+<meta name="theme-color" content="#0b0d0e">
+
+<script>
+  (function () {
+    var theme = "dark";
+    try {
+      theme = localStorage.getItem("bc-theme") === "light" ? "light" : "dark";
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0d0e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='19' font-weight='700' fill='%23ffb03a' text-anchor='middle'%3Eb%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/blog.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="tilde">~/</span>brentcrude<span class="caret" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/#projects">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/blog/">Blog</a>
+      <a class="ext" href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <button class="theme-toggle" type="button" data-theme-toggle role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode">
+        <span class="tt-track" aria-hidden="true">
+          <span class="tt-icon">
+            <span class="tt-face tt-face--dark">&#9789;</span>
+            <span class="tt-face tt-face--light">&#9728;</span>
+          </span>
+        </span>
+        <span class="tt-label" aria-hidden="true">light</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="shell" id="top">
+
+  <section class="blog-hero">
+    <div class="wrap">
+      <p class="eyebrow">Blog &middot; desk</p>
+      <h1>Write a post.</h1>
+      <p class="lede">Saving keeps the post in this browser. Publish the posts file when you want the world to see it.</p>
+    </div>
+  </section>
+
+  <!-- ---------- lock ---------- -->
+  <section id="gate" hidden>
+    <div class="wrap">
+      <form class="lock-card" id="lockForm" novalidate>
+        <input type="hidden" name="username" autocomplete="username" value="brentcrude">
+        <p class="eyebrow">Locked</p>
+        <h2>This desk is locked</h2>
+        <p class="lock-sub">Enter the blog password to open the editor.</p>
+
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="lockInput" name="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        </label>
+
+        <p class="lock-msg" id="lockMsg" role="status" aria-live="polite"></p>
+        <button class="btn primary" id="lockBtn" type="submit">Unlock<span class="arw" aria-hidden="true">&rarr;</span></button>
+
+        <p class="lock-note">The password is not in this page. The browser holds only a fingerprint of it.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ---------- editor ---------- -->
+  <section id="editor" hidden>
+    <div class="wrap">
+
+      <div class="editor-head">
+        <h1>Posts</h1>
+        <div class="tools">
+          <a class="btn" href="/blog/">View the blog<span class="arw" aria-hidden="true">&rarr;</span></a>
+          <button class="mini-btn" type="button" id="lockNow">Lock</button>
+        </div>
+      </div>
+
+      <div class="blog-grid">
+
+        <aside class="side-panel">
+          <div class="side-head"><span>Posts</span><span id="postTally">0</span></div>
+          <ul class="post-picks" id="postRows"></ul>
+          <div class="side-foot">
+            <button class="mini-btn" type="button" id="newBtn">+ New post</button>
+            <button class="mini-btn" type="button" id="exportBtn">Download posts.json</button>
+            <button class="mini-btn" type="button" id="resetBtn">Reload published file</button>
+          </div>
+        </aside>
+
+        <form class="editor-form" id="postForm" novalidate>
+
+          <div class="form-row">
+            <label class="field">
+              <span>Title</span>
+              <input type="text" id="fTitle" required placeholder="A blog, at last">
+            </label>
+            <label class="field">
+              <span>Slug</span>
+              <input type="text" id="fSlug" spellcheck="false" autocapitalize="off" placeholder="auto-from-the-title">
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label class="field">
+              <span>Date</span>
+              <input type="date" id="fDate">
+            </label>
+            <label class="field">
+              <span>Tags &mdash; comma separated</span>
+              <input type="text" id="fTags" placeholder="notes, build">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Summary &mdash; optional, one line</span>
+            <input type="text" id="fSummary" placeholder="Shown under the title in the list.">
+          </label>
+
+          <div class="field editor-body">
+            <span class="field-label">Post</span>
+            <div class="toolbar" id="toolbar" role="group" aria-label="Formatting">
+              <button class="tool-btn" type="button" data-tool="heading" title="Heading">H2</button>
+              <button class="tool-btn" type="button" data-tool="bold" title="Bold"><b>B</b></button>
+              <button class="tool-btn" type="button" data-tool="italic" title="Italic"><i>I</i></button>
+              <button class="tool-btn" type="button" data-tool="code" title="Inline code">&lt;/&gt;</button>
+              <button class="tool-btn" type="button" data-tool="link" title="Link">link</button>
+              <button class="tool-btn" type="button" data-tool="list" title="Bulleted list">&bull; list</button>
+              <button class="tool-btn" type="button" data-tool="quote" title="Quote">&gt; quote</button>
+              <button class="tool-btn" type="button" data-tool="preview" title="Show or hide the preview">preview</button>
+            </div>
+            <textarea id="fBody" rows="18" spellcheck="true" placeholder="Write here. ## heading, **bold**, *italic*, - list, > quote, `code`."></textarea>
+            <p class="field-hint">Markdown: <code>##</code> heading &middot; <code>**bold**</code> &middot; <code>*italic*</code> &middot; <code>-</code> list &middot; <code>&gt;</code> quote &middot; <code>`code`</code> &middot; <code>[text](https://…)</code> link</p>
+          </div>
+
+          <div class="preview" id="preview" aria-live="polite">
+            <p class="preview-empty">Preview appears here.</p>
+          </div>
+
+          <div class="editor-actions">
+            <button class="btn primary" type="submit" id="saveBtn">Save post</button>
+            <button class="btn" type="button" id="viewBtn">Open this post</button>
+            <button class="danger" type="button" id="deleteBtn">Delete</button>
+            <p class="editor-msg" id="editorMsg" role="status" aria-live="polite"></p>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="fDraft">
+            <span>Draft &mdash; keep it out of the public list</span>
+          </label>
+
+        </form>
+      </div>
+
+      <details class="publish">
+        <summary>Publish to the live site</summary>
+        <form class="publish-body" id="ghForm" novalidate>
+          <input type="hidden" name="username" autocomplete="username" value="brentcrude">
+          <p class="lock-sub">A saved post lives in this browser only. To put it on the site, download posts.json and commit it, or publish straight to GitHub below.</p>
+
+          <label class="field">
+            <span>GitHub token &mdash; Contents: read and write</span>
+            <input type="password" id="ghToken" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+          </label>
+          <p class="field-hint">Stored in this browser only. It is never put in the page or the repository.</p>
+
+          <div class="editor-actions">
+            <button class="btn primary" type="submit" id="ghBtn">Publish posts.json</button>
+            <p class="editor-msg" id="ghMsg" role="status" aria-live="polite"></p>
+          </div>
+        </form>
+      </details>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>&copy; 2026 brentcrude &middot; hand-written HTML, CSS &amp; JS, no tracker</span>
+    <div class="foot-links">
+      <a href="/blog/">Blog</a>
+      <a href="/about/">About</a>
+      <a href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <a href="https://github.com/brentcrude/brentcrude.github.io" rel="noopener">Source</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/blog/blog-core.js"></script>
+<script src="/blog/auth.js"></script>
+<script src="/blog/editor.js"></script>
+<script src="/assets/js/theme.js"></script>
+
+</body>
+</html>

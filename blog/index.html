@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog — brentcrude</title>
+<meta name="description" content="Notes on small, local-first software: what I build, what breaks, and what I learn on the way.">
+<meta name="author" content="brentcrude">
+<meta name="theme-color" content="#0b0d0e">
+
+<!-- Pick the saved theme before first paint, so there is no dark/light flash. -->
+<script>
+  (function () {
+    var theme = "dark";
+    try {
+      theme = localStorage.getItem("bc-theme") === "light" ? "light" : "dark";
+    } catch (e) {}
+    document.documentElement.setAttribute("data-theme", theme);
+  })();
+</script>
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Blog — brentcrude">
+<meta property="og:description" content="Notes on small, local-first software.">
+<meta property="og:url" content="https://knerd.tech/blog/">
+<meta name="twitter:card" content="summary">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0d0e'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='19' font-weight='700' fill='%23ffb03a' text-anchor='middle'%3Eb%3C/text%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/blog.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="/"><span class="tilde">~/</span>brentcrude<span class="caret" aria-hidden="true"></span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="/">Home</a>
+      <a href="/#projects">Projects</a>
+      <a href="/about/">About</a>
+      <a href="/blog/" aria-current="page">Blog</a>
+      <a class="ext" href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <button class="theme-toggle" type="button" data-theme-toggle role="switch" aria-checked="false" aria-label="Light mode" title="Switch to light mode">
+        <span class="tt-track" aria-hidden="true">
+          <span class="tt-icon">
+            <span class="tt-face tt-face--dark">&#9789;</span>
+            <span class="tt-face tt-face--light">&#9728;</span>
+          </span>
+        </span>
+        <span class="tt-label" aria-hidden="true">light</span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="shell" id="top">
+
+  <section class="blog-hero" id="blogHero">
+    <div class="wrap">
+      <p class="eyebrow">Blog</p>
+      <h1>Notes from the workbench.</h1>
+      <p class="lede">Short posts about small, local-first software: what I build, what breaks, and what I learn on the way. Written by hand, stored as one JSON file.</p>
+      <div class="actions">
+        <a class="btn primary" href="/blog/write/">Write a post<span class="arw" aria-hidden="true">&rarr;</span></a>
+        <a class="btn" href="/#projects">Back to projects</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- list ---------- -->
+  <section id="posts">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>All posts</h2>
+        <span class="counter"><b id="postCount">0</b> <span id="postWord">posts</span></span>
+      </div>
+
+      <ul class="post-list" id="postList" aria-label="Posts"></ul>
+
+      <p class="post-empty" id="postEmpty" hidden>No posts here yet. The first one is on its way.</p>
+    </div>
+  </section>
+
+  <!-- ---------- reader ---------- -->
+  <section id="reader" hidden>
+    <div class="wrap">
+      <article class="post-view">
+        <a class="back-link" href="/blog/"><span aria-hidden="true">&larr;</span> All posts</a>
+        <h1 id="postTitle"></h1>
+        <div class="blog-meta-line">
+          <span id="postDate"></span>
+          <span class="post-tags" id="postTags"></span>
+        </div>
+        <div class="prose" id="postBody"></div>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <span>&copy; 2026 brentcrude &middot; hand-written HTML, CSS &amp; JS, no tracker</span>
+    <div class="foot-links">
+      <a href="/about/">About</a>
+      <a href="https://github.com/brentcrude" rel="noopener">GitHub</a>
+      <a href="/legacy/">Archive</a>
+      <a href="https://github.com/brentcrude/brentcrude.github.io" rel="noopener">Source</a>
+    </div>
+  </div>
+</footer>
+
+<script src="/blog/blog-core.js"></script>
+<script src="/blog/blog.js"></script>
+<script src="/assets/js/theme.js"></script>
+
+</body>
+</html>
