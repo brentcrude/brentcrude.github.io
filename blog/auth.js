@@ -13,6 +13,7 @@ const password = "tralalero";
 
 var BLOG_PASSWORD_SHA256 = "8a0e928e1d18a0ee1f90964b59fc5a3afbea2ab8f194bc9e4511e16ba342e5c2";
 var BLOG_SESSION_KEY = "bc-blog-unlocked";
+var BLOG_PASSWORD_KEY = "bc-blog-pass";
 
 function blogDigest(text) {
   if (!window.crypto || !window.crypto.subtle) {
@@ -59,14 +60,25 @@ window.BlogAuth = {
       return false;
     }
   },
-  unlock: function () {
+  /* The tab keeps the password so a reload can open the sealed token.
+     Locking clears it. Closing the tab clears it too. */
+  unlock: function (secret) {
     try {
       sessionStorage.setItem(BLOG_SESSION_KEY, "1");
+      if (secret) sessionStorage.setItem(BLOG_PASSWORD_KEY, secret);
     } catch (e) { /* storage can be blocked; this tab still works */ }
+  },
+  password: function () {
+    try {
+      return sessionStorage.getItem(BLOG_PASSWORD_KEY) || "";
+    } catch (e) {
+      return "";
+    }
   },
   lock: function () {
     try {
       sessionStorage.removeItem(BLOG_SESSION_KEY);
+      sessionStorage.removeItem(BLOG_PASSWORD_KEY);
     } catch (e) { /* nothing to remove */ }
   }
 };

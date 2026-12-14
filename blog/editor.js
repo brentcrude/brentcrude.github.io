@@ -36,6 +36,7 @@
 
   var ghToken = $("ghToken");
   var ghBtn = $("ghBtn");
+  var ghSeal = $("ghSeal");
   var ghMsg = $("ghMsg");
 
   var REPO = "brentcrude/brentcrude.github.io";
@@ -47,6 +48,8 @@
   var slugTouched = false;
   var previewOn = true;
   var saveTimer = null;
+  var sessionPassword = "";  /* memory only, plus the tab session */
+  var sessionToken = "";
 
   if (!editor) return;
 
@@ -77,6 +80,7 @@
     gate.hidden = true;
     editor.hidden = false;
     load();
+    loadVault();
   }
 
   lockForm.addEventListener("submit", function (event) {
@@ -94,7 +98,8 @@
     window.BlogAuth.check(value).then(function (result) {
       lockBtn.disabled = false;
       if (result.ok) {
-        window.BlogAuth.unlock();
+        sessionPassword = value;
+        window.BlogAuth.unlock(value);
         setMsg(lockMsg, "");
         lockInput.value = "";
         showEditor();
@@ -108,6 +113,8 @@
 
   lockNow.addEventListener("click", function () {
     window.BlogAuth.lock();
+    sessionPassword = "";
+    sessionToken = "";
     current = null;
     posts = [];
     form.reset();
@@ -401,37 +408,31 @@
     return btoa(binary);
   }
 
-  function publish() {
-    var token = ghToken.value.trim();
-    if (!token) {
-      setMsg(ghMsg, "Paste a GitHub token first, or download the file and commit it.", "is-error");
-      ghToken.focus();
-      return;
-    }
+  function contentsUrl(path) {
+    return "https://api.github.com/repos/" + REPO + "/contents/" + path;
+  }
 
-    ghBtn.disabled = true;
-    setMsg(ghMsg, "Publishing…");
-
-    var url = "https://api.github.com/repos/" + REPO + "/contents/blog/posts.json";
+  /* Create or replace one file on the branch. */
+  function putFile(path, text, message, token) {
     var headers = {
       Authorization: "Bearer " + token,
       Accept: "application/vnd.github+json",
       "Content-Type": "application/json"
     };
 
-    fetch(url, { headers: headers })
+    return fetch(contentsUrl(path), { headers: headers, cache: "no-store" })
       .then(function (response) {
         if (response.status === 404) return null;
         if (!response.ok) throw new Error("GitHub said " + response.status);
         return response.json();
       })
       .then(function (info) {
-        return fetch(url, {
+        return fetch(contentsUrl(path), {
           method: "PUT",
           headers: headers,
           body: JSON.stringify({
-            message: "blog: publish posts",
-            content: base64(window.BlogStore.asFile(posts)),
+            message: message,
+            content: base64(text),
             branch: BRANCH,
             sha: info && info.sha ? info.sha : undefined
           })
@@ -439,12 +440,30 @@
       })
       .then(function (response) {
         if (!response.ok) {
-          return response.text().then(function (text) {
-            throw new Error("Commit failed (" + response.status + "): " + text.slice(0, 160));
+          return response.text().then(function (body) {
+            throw new Error("Commit failed (" + response.status + "): " + body.slice(0, 160));
           });
         }
         return response.json();
-      })
+      });
+  }
+
+  function currentToken() {
+    return ghToken.value.trim() || sessionToken;
+  }
+
+  function publish() {
+    var token = currentToken();
+    if (!token) {
+      setMsg(ghMsg, "No token yet. Paste one and press Seal token, once.", "is-error");
+      ghToken.focus();
+      return;
+    }
+
+    ghBtn.disabled = true;
+    setMsg(ghMsg, "Publishing…");
+
+    putFile("blog/posts.json", window.BlogStore.asFile(posts), "blog: publish posts", token)
       .then(function () {
         try { localStorage.setItem(GH_KEY, token); } catch (e) { /* not fatal */ }
         setMsg(ghMsg, "Published. GitHub Pages takes about a minute to serve it.", "is-ok");
@@ -457,15 +476,90 @@
       });
   }
 
+  /* Encrypt the token with the password and put the ciphertext in the repo. */
+  function sealToken() {
+    var token = currentToken();
+    var secret = sessionPassword || window.BlogAuth.password();
+
+    if (!token) {
+      setMsg(ghMsg, "Paste the GitHub token once, then press Seal token.", "is-error");
+      ghToken.focus();
+      return;
+    }
+    if (!secret) {
+      setMsg(ghMsg, "Unlock with the password to seal the token.", "is-error");
+      return;
+    }
+
+    ghBtn.disabled = true;
+    ghSeal.disabled = true;
+    setMsg(ghMsg, "Sealing…");
+
+    window.BlogVault.seal(token, secret)
+      .then(function (payload) {
+        return putFile(
+          "blog/secret.json",
+          JSON.stringify(payload, null, 2) + "\n",
+          "blog: seal the publishing token",
+          token
+        );
+      })
+      .then(function () {
+        sessionToken = token;
+        try { localStorage.setItem(GH_KEY, token); } catch (e) { /* not fatal */ }
+        setMsg(ghMsg, "Sealed into blog/secret.json. Unlocking the desk now opens the token.", "is-ok");
+      })
+      .catch(function (error) {
+        setMsg(ghMsg, error.message, "is-error");
+      })
+      .then(function () {
+        ghBtn.disabled = false;
+        ghSeal.disabled = false;
+      });
+  }
+
+  /* Open the sealed token with the password of this session. */
+  function loadVault() {
+    var secret = sessionPassword || window.BlogAuth.password();
+    if (secret) sessionPassword = secret;
+
+    fetch("/blog/secret.json", { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .catch(function () { return null; })
+      .then(function (payload) {
+        if (!payload || !payload.data) return; /* nothing sealed yet */
+
+        if (!secret) {
+          setMsg(ghMsg, "A token is sealed in this repo. Unlock again to open it.", "is-error");
+          return;
+        }
+
+        return window.BlogVault.open(payload, secret)
+          .then(function (text) {
+            sessionToken = text.trim();
+            if (!ghToken.value) ghToken.value = sessionToken;
+            setMsg(ghMsg, "Token opened from blog/secret.json. Publishing needs one click.", "is-ok");
+          })
+          .catch(function (error) {
+            setMsg(ghMsg, error.message + " Seal the token again with the current password.", "is-error");
+          });
+      });
+  }
+
   var ghForm = $("ghForm");
   ghForm.addEventListener("submit", function (event) {
     event.preventDefault();
     publish();
   });
 
+  ghSeal.addEventListener("click", sealToken);
+
   try {
     var savedToken = localStorage.getItem(GH_KEY);
-    if (savedToken) ghToken.value = savedToken;
+    if (savedToken) {
+      ghToken.value = savedToken;
+      sessionToken = savedToken;
+    }
   } catch (e) { /* storage blocked; the field stays empty */ }
 
   /* ---------------- start ---------------- */
