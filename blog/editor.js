@@ -105,7 +105,7 @@
         showEditor();
         return;
       }
-      setMsg(lockMsg, result.message, result.mock ? "is-mock" : "is-error");
+      setMsg(lockMsg, result.message, result.warn ? "is-warn" : "is-error");
       lockInput.value = "";
       lockInput.focus();
     });

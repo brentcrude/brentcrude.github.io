@@ -233,7 +233,7 @@
 .editor-msg.is-error { color: #ff7b6b; }
 .lock-msg.is-ok,
 .editor-msg.is-ok { color: var(--ok); }
-.lock-msg.is-mock {
+.lock-msg.is-warn {
   color: var(--accent);
   font-size: 0.95rem;
   letter-spacing: 0.04em;

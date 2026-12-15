@@ -8,12 +8,15 @@
    guess offline. It keeps honest visitors out of the writing desk, not a
    determined attacker. Do not keep secrets behind it. */
 
-/* The dud. This is NOT the blog password. Typing it answers "nice try". */
-const password = "tralalero";
+const password = "54321";
 
 var BLOG_PASSWORD_SHA256 = "8a0e928e1d18a0ee1f90964b59fc5a3afbea2ab8f194bc9e4511e16ba342e5c2";
 var BLOG_SESSION_KEY = "bc-blog-unlocked";
 var BLOG_PASSWORD_KEY = "bc-blog-pass";
+
+function blogSame(a, b) {
+  return String(a == null ? "" : a) === String(b == null ? "" : b);
+}
 
 function blogDigest(text) {
   if (!window.crypto || !window.crypto.subtle) {
@@ -29,20 +32,20 @@ function blogDigest(text) {
   });
 }
 
-/* Resolves to { ok, message, mock? }. */
+/* Resolves to { ok, message, warn? }. */
 function blogCheckPassword(input) {
   var value = String(input == null ? "" : input);
 
-  if (value === password) {
-    return Promise.resolve({ ok: false, mock: true, message: "nice try" });
-  }
   if (!value) {
     return Promise.resolve({ ok: false, message: "Type the password first." });
+  }
+  if (blogSame(value, password)) {
+    return Promise.resolve({ ok: false, warn: true, message: "nice try" });
   }
 
   return blogDigest(value).then(
     function (hash) {
-      if (hash === BLOG_PASSWORD_SHA256) return { ok: true, message: "" };
+      if (blogSame(hash, BLOG_PASSWORD_SHA256)) return { ok: true, message: "" };
       return { ok: false, message: "Wrong password." };
     },
     function (error) {
@@ -65,7 +68,9 @@ window.BlogAuth = {
   unlock: function (secret) {
     try {
       sessionStorage.setItem(BLOG_SESSION_KEY, "1");
-      if (secret) sessionStorage.setItem(BLOG_PASSWORD_KEY, secret);
+      if (secret && !blogSame(secret, password)) {
+        sessionStorage.setItem(BLOG_PASSWORD_KEY, secret);
+      }
     } catch (e) { /* storage can be blocked; this tab still works */ }
   },
   password: function () {
