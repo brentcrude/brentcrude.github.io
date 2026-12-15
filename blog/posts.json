@@ -1,12 +1,14 @@
 {
   "posts": [
     {
-      "slug": "a-challenge",
-      "title": "A Challenge",
-      "date": "2026-12-15",
-      "tags": [],
-      "summary": "",
-      "body": "# This Is A Blog\nTo be specific, this is *my* blog. However, it can be *your* blog if you recover the password.\n## Hints for You\n1. You will need to look at the code to find the password.\n2. The source code is **public**.\n3. The password is not going to be as easy to find as you think.\n## Other News\nTo all students right now, I wish you the best of luck on your finals. Make your parents proud… or *else*.",
+      "slug": "i-love-cookie",
+      "title": "I love cookie",
+      "date": "3456-01-02",
+      "tags": [
+        "I love cookie"
+      ],
+      "summary": "I love cookie",
+      "body": "I love cookie",
       "draft": false
     },
     {
