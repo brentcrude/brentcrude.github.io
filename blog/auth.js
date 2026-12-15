@@ -1,35 +1,25 @@
 /* Gate for /blog/write/.
 
-   The real password is not here and not in the HTML. This file holds only its
-   SHA-256 fingerprint. The page hashes what you type and compares the two, so
-   the password itself never ships to a browser.
+   The real password is not here and not in the HTML. This file holds only an
+   Argon2id hash of it, with its salt and cost parameters. The page runs
+   Argon2id on what you type and compares the two, so the password itself never
+   ships to a browser.
 
    A static site cannot do more than that: anyone who can read this file can
-   guess offline. It keeps honest visitors out of the writing desk, not a
-   determined attacker. Do not keep secrets behind it. */
+   guess offline. Argon2id makes each guess slow and memory-hungry, but a weak
+   password still falls. It keeps honest visitors out of the writing desk, not
+   a determined attacker. Do not keep secrets behind it. */
 
 const password = "54321";
 
-var BLOG_PASSWORD_SHA256 = "7d2d89860089790137bfbe694ca4f655ec739b1a2f3607ad0b94df74574f921b";
+var BLOG_PASSWORD_SALT = "4+u+aNFGhroVolAUJ9Bi0A==";
+var BLOG_PASSWORD_ARGON2 = "560a79be46a0dc692f4110a66f3c1a6ab285f2c61c33988ea041e5eb05e62646";
+var BLOG_PASSWORD_KDF = { memory: 65536, iterations: 3, parallelism: 1 };
 var BLOG_SESSION_KEY = "bc-blog-unlocked";
 var BLOG_PASSWORD_KEY = "bc-blog-pass";
 
 function blogSame(a, b) {
   return String(a == null ? "" : a) === String(b == null ? "" : b);
-}
-
-function blogDigest(text) {
-  if (!window.crypto || !window.crypto.subtle) {
-    return Promise.reject(new Error("This browser needs https:// or localhost to unlock."));
-  }
-  var bytes = new TextEncoder().encode(text);
-  return window.crypto.subtle.digest("SHA-256", bytes).then(function (buffer) {
-    return Array.prototype.map
-      .call(new Uint8Array(buffer), function (byte) {
-        return byte.toString(16).padStart(2, "0");
-      })
-      .join("");
-  });
 }
 
 /* Resolves to { ok, message, warn? }. */
@@ -43,15 +33,22 @@ function blogCheckPassword(input) {
     return Promise.resolve({ ok: false, warn: true, message: "nice try" });
   }
 
-  return blogDigest(value).then(
-    function (hash) {
-      if (blogSame(hash, BLOG_PASSWORD_SHA256)) return { ok: true, message: "" };
-      return { ok: false, message: "Wrong password." };
-    },
-    function (error) {
-      return { ok: false, message: error.message };
-    }
-  );
+  var kdf = window.BlogKDF;
+  if (!kdf) {
+    return Promise.resolve({ ok: false, message: "The Argon2id library did not load. Reload the page." });
+  }
+
+  return kdf
+    .argon2id(value, kdf.fromBase64(BLOG_PASSWORD_SALT), BLOG_PASSWORD_KDF)
+    .then(
+      function (bytes) {
+        if (blogSame(kdf.toHex(bytes), BLOG_PASSWORD_ARGON2)) return { ok: true, message: "" };
+        return { ok: false, message: "Wrong password." };
+      },
+      function (error) {
+        return { ok: false, message: error.message };
+      }
+    );
 }
 
 window.BlogAuth = {
