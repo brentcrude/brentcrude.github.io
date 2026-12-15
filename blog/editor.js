@@ -440,8 +440,14 @@
       })
       .then(function (response) {
         if (!response.ok) {
+          var hint = "";
+          if (response.status === 401) {
+            hint = " The token is expired or wrong. Make a new one.";
+          } else if (response.status === 403) {
+            hint = " The token needs Contents: Read and write on " + REPO + ", with this repository selected.";
+          }
           return response.text().then(function (body) {
-            throw new Error("Commit failed (" + response.status + "): " + body.slice(0, 160));
+            throw new Error("Commit failed (" + response.status + ")." + hint + " " + body.slice(0, 120));
           });
         }
         return response.json();
