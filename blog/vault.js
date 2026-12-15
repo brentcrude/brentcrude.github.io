@@ -35,11 +35,11 @@
   }
 
   function derive(password, salt, iterations) {
-    return subtle().then(function (crypto) {
-      return crypto
+    return subtle().then(function (api) {
+      return api
         .importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"])
         .then(function (base) {
-          return crypto.deriveKey(
+          return api.deriveKey(
             { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
             base,
             { name: "AES-GCM", length: 256 },
@@ -52,13 +52,13 @@
 
   /* text + password -> a JSON block that is safe to publish. */
   function seal(text, password) {
-    return subtle().then(function (crypto) {
-      var salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-      var iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+    return subtle().then(function (api) {
+      var salt = global.crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+      var iv = global.crypto.getRandomValues(new Uint8Array(IV_BYTES));
 
       return derive(password, salt, ITERATIONS)
         .then(function (key) {
-          return crypto.subtle.encrypt(
+          return api.encrypt(
             { name: "AES-GCM", iv: iv },
             key,
             new TextEncoder().encode(text)
