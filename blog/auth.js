@@ -10,7 +10,7 @@
 
 const password = "54321";
 
-var BLOG_PASSWORD_SHA256 = "8a0e928e1d18a0ee1f90964b59fc5a3afbea2ab8f194bc9e4511e16ba342e5c2";
+var BLOG_PASSWORD_SHA256 = "7d2d89860089790137bfbe694ca4f655ec739b1a2f3607ad0b94df74574f921b";
 var BLOG_SESSION_KEY = "bc-blog-unlocked";
 var BLOG_PASSWORD_KEY = "bc-blog-pass";
 
