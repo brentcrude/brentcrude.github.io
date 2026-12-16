@@ -1,26 +1,12 @@
 {
   "posts": [
     {
-      "slug": "cokie",
-      "title": "COOOKIEEEEEEEEEEEEE",
-      "date": "3456-01-02",
-      "tags": [
-        "coki"
-      ],
-      "summary": "cookie",
-      "body": "cokieeeee\ncoookie\ncokieeeee\ncokiiie",
-      "draft": false
-    },
-    {
-      "slug": "a-blog-at-last",
-      "title": "A blog, at last",
-      "date": "2026-12-14",
-      "tags": [
-        "meta",
-        "site"
-      ],
-      "summary": "This site now has a /blog area. Here is what it does, and what it does not do.",
-      "body": "Every other page here is a tool. This page is a place to write things down.\n\n## What this is\n\nA small blog with a locked editor behind it. Posts are plain text with a little Markdown: `##` for a heading, `**bold**`, `*italic*`, `- ` for a list, `> ` for a quote, and backticks for code.\n\n## What protects it\n\nThe editor asks for a password. The password is not in the HTML, and it is not stored anywhere on this site. The page keeps only a fingerprint of it and compares that.\n\nThat stops a person who pokes at the page and types something silly. It does not stop a determined attacker, because the whole site is static and the browser holds the check. It is a lock on the writing desk, not a vault.\n\n## What happens when you post\n\nA saved post stays in the browser you wrote it in. To put it on the live site, download the posts file and commit it to the repository. That is the whole workflow: write, check, publish.\n\n> No database. No accounts. One JSON file and a text box.\n",
+      "slug": "i-take-it-back",
+      "title": "I Take It Back",
+      "date": "2026-12-15",
+      "tags": [],
+      "summary": "",
+      "body": "Damn.\nSHA-256 been hacked.\nSorry... let me be more clear...\n# An Incident Report: Hubris, Hashing, and Hacking\n## Scene I: Me Being an Idiot\nThere was a time when I thought SHA-256 was unbeatable. Amazing. Impossible to crack. Right?\nRight?\nWell, it appears I was an idiot.\nFor context, a friend of mine was inspecting my GitHub for kicks and seemed to show interest in hacking this blog. Me, being an arrogant clown, told him the exact structure of the password, thinking that even with those clues, there were millions of possibilities and that I had good encryption. He hacked it within three hours.\n## Scene II: How? HOW?\nSo... as with all things, I asked the all-knowing Oracle of Delph... I mean ChatGPT. I was subsequently informed that the password should have been hacked in under **one** hour. What I found was that SHA-256, being a hashing algorithm, was designed to be quick to rapidly test, or **brute force**.\n## Scene III: Lessons Learned\n1. Use AES for encryption, not SHA.\n2. Don't be an arrogant buffoon.\n3. When in doubt, **do your research**!\n4. Do Not Mess With `coder5092`.\n## Epilogue\nThis was a fun, albeit humiliating experience, and I WILL BE SWITCHING TO AES.\nA key lesson here is this: Sometimes, you're not losing because of the opponent's strength, but your weakness and ignorance. And maybe, just maybe, that's why stupid stuff like the XZ Utils hack happens.\n\nThank you to `coder5092` for your key part in this event's unfolding. If you can break the new encryption, you may have earned the right to post [cookie spam](https://brentcrude.github.io/blog/#/cokie) in here.",
       "draft": false
     }
   ]
