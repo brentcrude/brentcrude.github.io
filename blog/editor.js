@@ -44,6 +44,7 @@
   var GH_KEY = "bc-blog-gh-token";
 
   var posts = [];
+  var base = null;        /* the live posts.json this browser last saw */
   var current = null;      /* slug of the post in the form, null for a new one */
   var slugTouched = false;
   var previewOn = true;
@@ -125,15 +126,37 @@
   /* ---------------- loading ---------------- */
 
   function load() {
-    window.BlogStore.working().then(function (list) {
-      posts = list;
-      renderRows();
-      if (posts.length) {
-        selectPost(posts[0].slug);
-      } else {
-        newPost();
-      }
-    });
+    window.BlogStore.remote()
+      .then(function (remoteList) {
+        var saved = window.BlogStore.readLocalRecord();
+        if (saved) {
+          var result = window.BlogStore.merge(saved.base || remoteList, saved.posts, remoteList);
+          posts = result.posts;
+          base = remoteList.slice();
+          window.BlogStore.save(posts, base);
+          renderRows();
+          if (posts.length) selectPost(posts[0].slug);
+          else newPost();
+          if (result.pulled) {
+            setMsg(msg, "Pulled " + result.pulled + " newer post(s) from the live file.", "is-ok");
+          }
+          return;
+        }
+        base = remoteList.slice();
+        posts = remoteList.slice();
+        renderRows();
+        if (posts.length) selectPost(posts[0].slug);
+        else newPost();
+      })
+      .catch(function () {
+        var saved = window.BlogStore.readLocalRecord();
+        base = saved ? saved.base : null;
+        posts = saved ? saved.posts : [];
+        renderRows();
+        if (posts.length) selectPost(posts[0].slug);
+        else newPost();
+        setMsg(msg, "Could not read the live posts.json. Publishing will wait until it can.", "is-error");
+      });
   }
 
   function renderRows() {
@@ -277,7 +300,7 @@
     slugTouched = true;
     fSlug.value = slug;
 
-    if (!window.BlogStore.save(posts)) {
+    if (!window.BlogStore.save(posts, base)) {
       setMsg(msg, "This browser refused to store the post. Download the file instead.", "is-error");
       return;
     }
@@ -295,7 +318,7 @@
     if (!window.confirm("Delete \"" + fTitle.value.trim() + "\" from the working copy?")) return;
 
     posts = posts.filter(function (post) { return post.slug !== current; });
-    window.BlogStore.save(posts);
+    window.BlogStore.save(posts, base);
     renderRows();
 
     if (posts.length) {
@@ -320,14 +343,19 @@
   resetBtn.addEventListener("click", function () {
     if (!window.confirm("Drop the copy in this browser and reload the published posts.json?")) return;
     window.BlogStore.clearLocal();
-    window.BlogStore.working().then(function (list) {
-      posts = list;
-      current = null;
-      renderRows();
-      if (posts.length) selectPost(posts[0].slug);
-      else newPost();
-      setMsg(msg, "Reloaded the published file.", "is-ok");
-    });
+    window.BlogStore.remote()
+      .then(function (remoteList) {
+        base = remoteList.slice();
+        posts = remoteList.slice();
+        current = null;
+        renderRows();
+        if (posts.length) selectPost(posts[0].slug);
+        else newPost();
+        setMsg(msg, "Reloaded the published file.", "is-ok");
+      })
+      .catch(function () {
+        setMsg(msg, "Could not read the live posts.json.", "is-error");
+      });
   });
 
   /* ---------------- toolbar ---------------- */
@@ -447,7 +475,9 @@
             hint = " The token needs Contents: Read and write on " + REPO + ", with this repository selected.";
           }
           return response.text().then(function (body) {
-            throw new Error("Commit failed (" + response.status + ")." + hint + " " + body.slice(0, 120));
+            var error = new Error("Commit failed (" + response.status + ")." + hint + " " + body.slice(0, 120));
+            error.status = response.status;
+            throw error;
           });
         }
         return response.json();
@@ -467,15 +497,40 @@
     }
 
     ghBtn.disabled = true;
-    setMsg(ghMsg, "Publishing…");
+    setMsg(ghMsg, "Checking the live file…");
 
-    putFile("blog/posts.json", window.BlogStore.asFile(posts), "blog: publish posts", token)
-      .then(function () {
-        try { localStorage.setItem(GH_KEY, token); } catch (e) { /* not fatal */ }
-        setMsg(ghMsg, "Published. GitHub Pages takes about a minute to serve it.", "is-ok");
-      })
+    var tries = 0;
+
+    function attempt() {
+      tries++;
+      return window.BlogStore.remote().then(function (remoteList) {
+        var merged = window.BlogStore.merge(base, posts, remoteList);
+
+        return putFile("blog/posts.json", window.BlogStore.asFile(merged.posts), "blog: publish posts", token)
+          .then(
+            function () {
+              posts = merged.posts.slice();
+              base = merged.posts.slice();
+              window.BlogStore.save(posts, base);
+              renderRows();
+              try { localStorage.setItem(GH_KEY, token); } catch (e) { /* not fatal */ }
+
+              var text = "Published. GitHub Pages takes about a minute to serve it.";
+              if (merged.pulled) text += " Kept " + merged.pulled + " post(s) from the live file.";
+              if (merged.replaced) text += " Your copy replaced " + merged.replaced + " newer edit(s) made elsewhere.";
+              setMsg(ghMsg, text, "is-ok");
+            },
+            function (error) {
+              if (error && error.status === 409 && tries < 3) return attempt();
+              throw error;
+            }
+          );
+      });
+    }
+
+    attempt()
       .catch(function (error) {
-        setMsg(ghMsg, error.message, "is-error");
+        setMsg(ghMsg, error.message || "Could not publish. Nothing was changed.", "is-error");
       })
       .then(function () {
         ghBtn.disabled = false;

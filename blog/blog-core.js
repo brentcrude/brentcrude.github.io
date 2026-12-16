@@ -65,21 +65,33 @@
     });
   }
 
-  function readLocal() {
+  /* The browser copy: the posts the writer has, plus the live file they last
+     saw (the base for a three-way merge before publishing). */
+  function readLocalRecord() {
     try {
       var raw = localStorage.getItem(KEY);
       if (!raw) return null;
       var data = JSON.parse(raw);
       var list = Array.isArray(data) ? data : data && Array.isArray(data.posts) ? data.posts : null;
-      return list ? list.map(normalise) : null;
+      if (!list) return null;
+      var base = data && Array.isArray(data.base) ? data.base.map(normalise) : null;
+      return { posts: list.map(normalise), base: base };
     } catch (e) {
       return null;
     }
   }
 
-  function writeLocal(list) {
+  function readLocal() {
+    var record = readLocalRecord();
+    return record ? record.posts : null;
+  }
+
+  function writeLocal(list, baseList) {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ posts: list }));
+      localStorage.setItem(KEY, JSON.stringify({
+        posts: list,
+        base: Array.isArray(baseList) ? baseList : []
+      }));
       return true;
     } catch (e) {
       return false;
@@ -113,6 +125,80 @@
     return sortPosts(order.map(function (slug) { return bySlug[slug]; }));
   }
 
+  /* A fresh read of the live file. The editor merges against this before it
+     publishes, so a stale copy in one browser cannot wipe newer posts. */
+  function fetchRemote() {
+    return fetch(FILE + "?t=" + Date.now(), { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("Could not read the live posts.json (HTTP " + res.status + "). Nothing was changed.");
+        return res.json();
+      })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : data && Array.isArray(data.posts) ? data.posts : [];
+        return list.map(normalise);
+      })
+      .catch(function (error) {
+        if (error && /^Could not read/.test(error.message)) throw error;
+        throw new Error("Could not read the live posts.json. Nothing was changed.");
+      });
+  }
+
+  function postSig(post) {
+    if (!post) return "";
+    return JSON.stringify([post.title, post.date, post.tags, post.summary, post.body, post.draft]);
+  }
+
+  function toMap(list) {
+    var map = {};
+    (list || []).forEach(function (post) { map[post.slug] = post; });
+    return map;
+  }
+
+  /* Three-way merge: base (live file last seen), local (this browser) and
+     remote (live file now). Local additions and edits win. Local deletions
+     apply only if the live post is unchanged since base; a newer live edit is
+     kept. Posts added or edited on the live side are pulled in. */
+  function merge(baseList, localList, remoteList) {
+    var b = toMap(baseList), l = toMap(localList), r = toMap(remoteList);
+    var slugs = {};
+    [b, l, r].forEach(function (map) {
+      Object.keys(map).forEach(function (slug) { slugs[slug] = true; });
+    });
+
+    var out = [];
+    var pulled = 0;      /* live posts or edits this browser did not have */
+    var replaced = 0;    /* live edits this browser's copy overwrote */
+
+    Object.keys(slugs).forEach(function (slug) {
+      var bp = b[slug], lp = l[slug], rp = r[slug];
+
+      if (lp) {
+        if (bp && postSig(bp) === postSig(lp)) {
+          if (!rp) return; /* local copy untouched, deleted live */
+          if (postSig(rp) !== postSig(bp)) pulled++;
+          out.push(rp);
+          return;
+        }
+        out.push(lp); /* local add or edit */
+        if (bp && rp && postSig(rp) !== postSig(bp) && postSig(rp) !== postSig(lp)) replaced++;
+        return;
+      }
+
+      if (bp) {
+        /* Deleted in this browser. */
+        if (!rp) return; /* already gone live */
+        if (postSig(rp) === postSig(bp)) return; /* live copy untouched: keep the delete */
+        pulled++;
+        out.push(rp); /* edited live after the delete: keep the edit */
+        return;
+      }
+
+      if (rp) { out.push(rp); pulled++; } /* new on the live side */
+    });
+
+    return { posts: sortPosts(out), pulled: pulled, replaced: replaced };
+  }
+
   /* Everything the reader can see, plus the writer's local copy. */
   function all() {
     return fetchPublished().then(function (published) {
@@ -128,8 +214,11 @@
     return fetchPublished().then(sortPosts);
   }
 
-  function save(list) {
-    return writeLocal(sortPosts(list.map(normalise)));
+  function save(list, baseList) {
+    return writeLocal(
+      sortPosts(list.map(normalise)),
+      baseList ? sortPosts(baseList.map(normalise)) : []
+    );
   }
 
   function clearLocal() {
@@ -287,6 +376,9 @@
   global.BlogStore = {
     all: all,
     working: working,
+    remote: fetchRemote,
+    merge: merge,
+    readLocalRecord: readLocalRecord,
     save: save,
     clearLocal: clearLocal,
     asFile: asFile,
